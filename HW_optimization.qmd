@@ -1,6 +1,6 @@
 ---
 title: "Homework 3: Algorithms for Logistic Regression"
-author: "BIOS 731 – Advanced Statistical Computing"
+author: "Rita Fu"
 format:
   pdf:
     colorlinks: true
@@ -67,11 +67,43 @@ $$\text{logit}(\pi_i) = \log \left(\frac{\pi_i}{1-\pi_i}\right) = \log\left({\fr
 
 
 - Derive likelihood, gradient, and Hessian for logistic regression for an arbitrary number of predictors $p$
+
+**Answers**:
+
+(1) Likelihood and log-likelihood:
+Because $Y_i|x_i \sim Bernoulli(\pi_i)$, $L(\beta)=\prod_{i=1}^n\pi_i^{y_i}(1-\pi_i)^{1-y_i}$. Log-likelihood is:
+\begin{align*}
+l(\beta) &= \sum_{i=1}^n [y_i\log(\pi_i) + (1-y_i)\log(1-\pi_i)] \\
+&= \sum_{i=1}^n y_i\log\left(\frac{\pi_i}{1-\pi_i}\right) + \sum_{i=1}^n \log(1-\pi_i) \\
+&= \sum_{i=1}^n y_i x_i^T\beta - \sum_{i=1}^n \log(1+e^{x_i^T\beta})
+\end{align*}
+
+(2) Gradient:
+Key derivative: $\frac{d\pi_i}{d\eta_i}=\pi_i(1-\pi_i)$. Differentiate log-likelihood with respect to $\beta$:
+$$
+\frac{\partial l}{\partial \beta} = \sum_{i=1}^n y_i x_i - \sum_{i=1}^n \frac{e^{x_i^T\beta}}{1+e^{x_i^T\beta}} x_i = \sum_{i=1}^n (y_i - \pi_i) x_i
+$$
+Matrix form: $\nabla l(\beta) = X^T(y - \pi)$, where $\pi$ is the vector of fitted probabilities.
+
+(3) Hessian:
+Differentiate the gradient. Since $\frac{d\pi_i}{d\beta} = \pi_i(1-\pi_i)x_i$, we have:
+$$
+\frac{\partial^2 l}{\partial \beta \partial \beta^T} = -\sum_{i=1}^n \pi_i(1-\pi_i) x_i x_i^T
+$$
+Matrix form: $H(\beta) = -X^T W X$, where $W$ is a diagonal matrix with entries $\pi_i(1-\pi_i)$.
+So the Hessian of the negative log-likelihood is $X^T W X$.
+
 - What is the Newton's method update for $\beta$ for logistic regression?
 
+Newton's method for maximizing $l(\beta)$ uses: $\beta^{(t+1)}=\beta^{(t)}-(H(\beta^{(t)}))^{-1}\nabla l(\beta^{(t)})$. Substituting the gradient and Hessian:
+$$
+\beta^{(t+1)} = \beta^{(t)} + (X^T W X)^{-1} X^T (y - \pi),
+$$
+where $\pi^{(t)}=\frac{1}{1+e^{-X\beta^{(t)}}}$ and $W$ is the diagonal matrix with entries $\pi_i^{(t)}(1-\pi_i^{(t)})$. This is exactly the update used in the IRLS algorithm for logistic regression.
 
 - Is logistic regression a convex optimization problem? Why or why not?
 
+Yes, logistic regression is a convex optimization problem. The negative log-likelihood function for logistic regression is convex in $\beta$ because it is a sum of convex functions (the negative log of the logistic function is convex). Additionally, the Hessian matrix of the negative log-likelihood is positive semi-definite, which confirms that the optimization landscape has a single global minimum and no local minima. Therefore, standard optimization algorithms like Newton's method will converge to the global optimum when applied to logistic regression.
 
 ## Problem 2: MM
 
@@ -80,6 +112,15 @@ $$\text{logit}(\pi_i) = \log \left(\frac{\pi_i}{1-\pi_i}\right) = \log\left({\fr
 $$-\log\{1 + \exp{x_i^T\theta}\} \ge -\log\{1 + \exp(X_i^T\theta^{(k)})\} - \frac{\exp(X_i^T\theta) - \exp(X_i^T\theta^{(k)})}{1 + \exp(X_i^T\theta^{(k)})}$$
 with equality when $\theta = \theta^{(k)}$. This eliminates the log terms.
 
+**Answers**: Define, for a scalar $u$, $f(u) = -\log(1 + e^u)$. Then $f'(u) = -\frac{e^u}{1+e^u}$ and $f''(u) = -\frac{e^u}{1+e^u} + \frac{e^{2u}}{(1+e^u)^2} \leq 0$ for all $u$. So $f$ is concave. By the definition of concavity, for any $u$ and $v$, we have $f(u) \geq f(v) + f'(v)(u-v)$. Setting $u = X_i^T\theta$ and $v = X_i^T\theta^{(k)}$. Then we get:
+$$
+-\log\{1 + \exp(X_i^T\theta)\} \ge -\log\{1 + \exp(X_i^T\theta^{(k)})\} - \frac{\exp(X_i^T\theta^{(k)})}{1 + \exp(X_i^T\theta^{(k)})}(X_i^T\theta - X_i^T\theta^{(k)}).
+$$
+Rewriting the right-hand side gives:
+$$
+-\log\{1 + \exp(X_i^T\theta^{(k)})\} - \frac{\exp(X_i^T\theta) - \exp(X_i^T\theta^{(k)})}{1 + \exp(X_i^T\theta^{(k)})}.
+$$
+Thus, the inequality holds with equality when $\theta = \theta^{(k)}$.
 
 <br>
 
@@ -87,11 +128,47 @@ with equality when $\theta = \theta^{(k)}$. This eliminates the log terms.
 
 $$g(\theta|\theta^{(k)}) = -\frac{1}{p}\sum_{i = 1}^n \frac{\exp(X_i^T\theta^{(k)})}{1 + \exp(X_i^T\theta^{(k)})}\sum_{j = 1}^p\exp\{pX_{ij}(\theta_j-\theta_j^{(k)})\} + \sum_{i = 1}^nY_iX_i^T\theta = 0$$
 
+**Answers**: By the arithmetic-geometric mean inequality, for any non-negative numbers $a_1, a_2, \ldots, a_p$, we have $\frac{1}{p}\sum_{j=1}^p a_j \geq (\prod_{j=1}^p a_j)^{1/p}$, with equality when all $a_j$ are equal. Setting $a_j = \exp(pX_{ij}(\theta_j - \theta_j^{(k)}))$, we get:
+$$
+\frac{1}{p}\sum_{j=1}^p \exp(pX_{ij}(\theta_j - \theta_j^{(k)})) \geq \left(\prod_{j=1}^p \exp(pX_{ij}(\theta_j - \theta_j^{(k)}))\right)^{1/p} = \exp(X_i^T\theta - X_i^T\theta^{(k)}).
+$$
+Substituting this into the inequality from part (A), we have:
+$$
+-\log\{1 + \exp(X_i^T\theta)\} \geq -\log\{1 + \exp(X_i^T\theta^{(k)}) \} - \frac{\exp(X_i^T\theta^{(k)})}{1 + \exp(X_i^T\theta^{(k)})} \cdot \frac{1}{p}\sum_{j=1}^p \exp(pX_{ij}(\theta_j - \theta_j^{(k)})).
+$$
+Summing over $i$ and adding the linear term $\sum_{i=1}^n Y_i X_i^T \theta$ gives the minorizing function:
+$$
+g(\theta|\theta^{(k)}) = -\frac{1}{p}\sum_{i=1}^n \frac{\exp(X_i^T\theta^{(k)})}{1 + \exp(X_i^T\theta^{(k)})}\sum_{j=1}^p \exp(pX_{ij}(\theta_j - \theta_j^{(k)})) + \sum_{i=1}^n Y_i X_i^T \theta.
+$$
+
+
+
 (C) Finally, prove that maximizing $g(\theta|\theta^{(k)})$ consists of solving the equation
 
 $$ -\sum_{i = 1}^n \frac{\exp(X_i^T\theta^{(k)})X_{ij}\exp(-pX_{ij}\theta_j^{(k)})}{1 + \exp(X_i^T\theta^{(k)})}\exp(pX_{ij}\theta_j) + \sum_{i = 1}^nY_iX_{ij} = 0$$
 
 for each $j$.
+
+**Answers**: To maximize $g(\theta|\theta^{(k)})$, we take the derivative with respect to $\theta_j$ and set it equal to zero. The derivative is:
+$$
+\frac{\partial g}{\partial \theta_j} = -\frac{1}{p}\sum_{i=1}^n \frac{\exp(X_i^T\theta^{(k)})}{1 + \exp(X_i^T\theta^{(k))}} \cdot pX_{ij} \exp(pX_{ij}(\theta_j - \theta_j^{(k)})) + \sum_{i=1}^n Y_i X_{ij}.
+$$
+
+Setting this equal to zero gives:
+$$
+-\sum_{i=1}^n \frac{\exp(X_i^T\theta^{(k)}) X_{ij} \exp(pX_{ij}(\theta_j - \theta_j^{(k)}))}{1 + \exp(X_i^T\theta^{(k)})} + \sum_{i=1}^n Y_i X_{ij} = 0.
+$$
+Rearranging the exponential term gives:
+$$
+-\sum_{i=1}^n \frac{\exp(X_i^T\theta^{(k)}) X_{ij} \exp(-pX_{ij}\theta_j^{(k)}) \exp(pX_{ij}\theta_j)}{1 + \exp(X_i^T\theta^{(k)})} + \sum_{i=1}^n Y_i X_{ij} = 0.
+$$
+Thus, maximizing $g(\theta|\theta^{(k)})$ consists of solving the equation:
+$$
+-\sum_{i=1}^n \frac{\exp(X_i^T\theta^{(k)}) X_{ij} \exp(-pX_{ij}\theta_j^{(k)})}{1 + \exp(X_i^T\theta^{(k)})} \exp(pX_{ij}\theta_j) + \sum_{i=1}^n Y_i X_{ij} = 0
+$$
+for each $j$.
+
+
 
 ### Problem 3: simulation
 
@@ -127,7 +204,64 @@ You only need to run the simulation using **one simulated dataset**.  For each o
 
 Make 2-3 plots or tables comparing your results, and summarize these findings in one paragraph.
 
+**Answers:**
 
+```{r prob3, eval=TRUE, echo=TRUE, message=FALSE, warning=FALSE, results='asis'}
+rm(list=ls())
+library(here)
+library(dplyr)
+library(kableExtra)
+
+source(here("code","logistic_method.R"))
+source(here("code","run_problem3.R"))
+
+res3 <- run_problem3()
+
+tab3 <- res3$tab %>%
+  mutate(
+    beta0 = sprintf("%.4f (%.4f, %.4f)", beta0_hat, beta0_CI_low, beta0_CI_high),
+    beta1 = sprintf("%.4f (%.4f, %.4f)", beta1_hat.x, beta1_CI_low, beta1_CI_high)
+  ) %>%
+  select(Method, beta0, beta1, time_sec, iterations, converged) %>%
+  mutate(
+    time_sec = sprintf("%.3f", time_sec),
+    iterations = ifelse(is.na(iterations), "-", as.character(iterations)),
+    converged = ifelse(converged == 1, "Yes", "No")
+  )
+
+tbl1 <- knitr::kable(
+  tab3,
+  format = "latex",
+  caption = "Problem 3. Logistic regression estimates (95% Wald CI), computation time, and iterations",
+  align = "lccccc",
+  booktabs = TRUE,
+  longtable = FALSE
+) %>%
+  kable_styling(full_width = FALSE, position = "center", latex_options = c("hold_position")) %>%
+  column_spec(2:3, width = "2.4in") %>%
+  column_spec(4:6, width = "0.9in")
+
+print(tbl1)
+
+tab3_perf <- res3$tab %>%
+  transmute(
+    Method,
+    Time_sec = round(time_sec, 3),
+    Iterations = ifelse(is.na(iterations), "-", as.character(as.integer(iterations)))
+  )
+
+tbl2 <- knitr::kable(
+  tab3_perf,
+  format = "latex",
+  caption = "Problem 3. Performance comparison",
+  align = "lcc",
+  booktabs = TRUE,
+  longtable = FALSE
+) %>%
+  kable_styling(full_width = FALSE, position = "center", latex_options = c("hold_position"))
+
+print(tbl2)
+```
 
 ## Problem 4: EM algorithm for censored exponential data
 
@@ -147,7 +281,113 @@ Do the following:
   * Compare 95% confidence interval and results from those obtained by fitting an accelerated failure time model (AFT) in R with exponential errors.  You can fit an AFT model using the `survreg()` function from the `survival` package.  If you choose `dist = "weibull` and `shape = 1` as parameter arguments, this will provide exponential errors.
   
 
+**Answers:**
 
+### 1) Derivation
+
+#### EM setup
+We observe that $(y_i,\delta_i)$, where 
+- $y_i = \min(t_i, c_i)$
+- $\delta_i = 1$ is uncersored $(t_i = y_i)$，$\delta_i = 0$ is right censored (we only know $t_i > y_i$)  
+and $t_i \sim \text{Exponential}(\lambda)$.
+
+The full data log-likelihood is:
+$$
+\ell_c(\lambda) = \sum_{i=1}^n \big[\log \lambda - \lambda t_i \big]
+= n\log\lambda - \lambda\sum_{i=1}^n t_i.
+$$
+
+#### E-step
+In k-th iteration, we compute the expected complete data log-likelihood given the observed data and current parameter estimate $\lambda^{(k)}$:
+$$
+Q(\lambda\mid \lambda^{(k)}) = \mathbb{E}\big[\ell_c(\lambda)\mid y,\delta,\lambda^{(k)}\big]
+= n\log\lambda - \lambda\sum_{i=1}^n \mathbb{E}[t_i \mid y_i,\delta_i,\lambda^{(k)}].
+$$
+
+For every $i$：
+- If $\delta_i=1$, then $t_i=y_i$，so $\mathbb{E}[t_i\mid\cdot]=y_i$.
+- If $\delta_i=0$, then $t_i \mid (t_i>y_i)$
+is still exponential with rate $\lambda^{(k)}$ due to the memoryless property
+$$
+  \mathbb{E}[t_i \mid t_i>y_i,\lambda^{(k)}] = y_i + \frac{1}{\lambda^{(k)}}.
+$$
+  
+Hence,
+$$
+\mathbb{E}[t_i \mid y_i,\delta_i,\lambda^{(k)}] =
+y_i + (1-\delta_i)\frac{1}{\lambda^{(k)}}.
+$$
+
+#### M-step
+Maximize $Q(\lambda\mid\lambda^{(k)})$：
+$$
+Q(\lambda\mid\lambda^{(k)}) = n\log\lambda - \lambda\sum_{i=1}^n \widehat{t}_i^{(k)}
+$$
+We take the derivative with respect to \(\lambda\) and let it be 0:
+$$
+\frac{n}{\lambda} - \sum_{i=1}^n \widehat{t}_i^{(k)} = 0
+\quad\Rightarrow\quad
+\lambda^{(k+1)} = \frac{n}{\sum_{i=1}^n \widehat{t}_i^{(k)}}.
+$$
+
+#### Convergence monitoring
+I use $|\lambda^{(k+1)}-\lambda^{(k)}|$ < `tol` as the stop criteria, and record $\lambda$ and observed log-likelihood for every iteration:
+$$
+\ell(\lambda) = \sum_{i=1}^n \delta_i \log\lambda - \lambda\sum_{i=1}^n y_i.
+$$
+
+```{r prob4, eval=TRUE, echo=TRUE, message=FALSE, warning=FALSE, results='asis'}
+library(here)
+library(survival)
+library(dplyr)
+library(kableExtra)
+
+source(here("code","em_exponential.R"))
+source(here("code","run_problem4.R"))
+
+res4 <- run_problem4(lambda0 = 0.01)
+
+out4 <- tibble::tibble(
+  Method = c("EM (censored exponential)", "AFT via survreg (exponential)"),
+  lambda_hat = c(res4$em$lambda, res4$lambda_aft),
+  CI_low = c(res4$ci_em[1], res4$ci_aft[1]),
+  CI_high = c(res4$ci_em[2], res4$ci_aft[2]),
+  Iterations = c(res4$em$it, NA)
+) %>%
+  mutate(
+    lambda_hat = sprintf("%.5f", lambda_hat),
+    CI_low = sprintf("%.5f", CI_low),
+    CI_high = sprintf("%.5f", CI_high),
+    Iterations = ifelse(is.na(Iterations), "-", as.character(Iterations))
+  )
+
+tbl4 <- knitr::kable(
+  out4,
+  format = "latex",
+  caption = "Problem 4. Exponential rate estimate (lambda) and 95\\% CI: EM vs AFT (survreg)",
+  align = "lcccr",
+  booktabs = TRUE,
+  longtable = FALSE
+) %>%
+  kable_styling(full_width = FALSE, position = "center", latex_options = c("hold_position"))
+
+print(tbl4)
+
+trace <- res4$em$trace
+plot(trace$iter, trace$lambda, type = "l",
+     xlab = "Iteration", ylab = expression(lambda),
+     main = "EM convergence for censored exponential (veteran)")
+abline(h = res4$lambda_aft, lty = 2)
+legend("topright",
+       legend = c("EM estimate", "AFT estimate (survreg)"),
+       lty = c(1,2),
+       bty = "n")
+```
+
+In the intercept-only exponential model with right censoring, the observed log-likelihood is
+$l(\lambda)=\Sigma_{i=1}^n \delta_i \log\lambda - \lambda\sum_{i=1}^n y_i$, which yields a closed-form MLE of $\hat{\lambda} = \frac{\sum_{i=1}^n \delta_i}{\sum_{i=1}^n y_i}$.
+
+The EM algorithm converges to this same MLE, and survreg(dist="exponential") (AFT parameterization) maximizes the same likelihood under the same model, so both approaches return identical estimates and Wald-type 95% CIs (up to numerical tolerance).
 
 ## Extra credit (up to 10 points)! Expected vs. observed information
 
@@ -161,3 +401,15 @@ Do the following:
 $$\Phi^{-1}(Pr[Y_i = 1 |X_i]) = X_i^T\beta,$$
 
 where $\Phi^{-1}$ is inverse of the CDF for the standard normal distribution.  **Are the expected and observed information equivalent for probit regression?** Justify why or why not.
+
+**Answers**:
+
+PartA: Let $Y_i|x_i \sim Bernoulli(\pi_i)$, where $\pi_i = \frac{1}{1+e^{-x_i^T\beta}}$. The log-likelihood is $l(\beta) = \sum_{i=1}^n [y_i\log(\pi_i) + (1-y_i)\log(1-\pi_i)]$. The gradient is $\nabla l(\beta) = X^T(y - \pi)$, where $\pi$ is the vector of fitted probabilities. The observed information is $I_{obs}(\beta) = \frac{\partial^2 l}{\partial \beta \partial \beta^T} = X^T W X$, where $W$ is a diagonal matrix with entries $\pi_i(1-\pi_i)$. The expected information is $I_{exp}(\beta) = -\mathbb{E}\left[\frac{\partial^2 l}{\partial \beta \partial \beta^T}\right]$. Since the second derivative does not depend on the data, we have $I_{exp}(\beta) = I_{obs}(\beta)$. Thus, the expected and observed information are equivalent for logistic regression.
+
+PartB: For probit regression, we have $\pi_i = \Phi(x_i^T\beta)$, where $\Phi$ is the CDF of the standard normal distribution. The log-likelihood is $l(\beta) = \sum_{i=1}^n [y_i\log(\pi_i) + (1-y_i)\log(1-\pi_i)]$. The gradient is $\nabla l(\beta) = X^T(y - \pi)$, where $\pi$ is the vector of fitted probabilities. The observed information is $I_{obs}(\beta) = -\frac{\partial^2 l}{\partial \beta \partial \beta^T}$. The expected information is $I_{exp}(\beta) = -\mathbb{E}\left[\frac{\partial^2 l}{\partial \beta \partial \beta^T}\right]$. In probit regression, the second derivative depends on the data through the fitted probabilities, so $I_{obs}(\beta)$ and $I_{exp}(\beta)$ are not equivalent.
+
+
+
+
+
+
