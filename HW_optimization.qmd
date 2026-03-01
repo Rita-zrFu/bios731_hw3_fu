@@ -232,14 +232,15 @@ tab3 <- res3$tab %>%
 tbl1 <- knitr::kable(
   tab3,
   format = "latex",
-  caption = "Problem 3. Logistic regression estimates (95% Wald CI), computation time, and iterations",
+  caption = "Problem 3. Logistic regression estimates (95\\% Wald CI), computation time, and iterations",
   align = "lccccc",
-  booktabs = TRUE,
-  longtable = FALSE
+  booktabs = TRUE
 ) %>%
-  kable_styling(full_width = FALSE, position = "center", latex_options = c("hold_position")) %>%
-  column_spec(2:3, width = "2.4in") %>%
-  column_spec(4:6, width = "0.9in")
+  kable_styling(
+    full_width = FALSE,
+    position = "center",
+    latex_options = c("hold_position", "scale_down")
+  )
 
 print(tbl1)
 
